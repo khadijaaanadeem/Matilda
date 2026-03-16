@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matilda — A Memory Box</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Cormorant+Garamond:wght@300;400&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: 'Cormorant Garamond', serif;
+            background: #0a0805;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Film Grain */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter><rect width="100" height="100" filter="url(%23noise)" opacity="0.08"/></svg>');
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* Main Desk Scene */
+        .scene {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1410 0%, #0d0a06 50%, #050301 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1;
+        }
+
+        /* Lamp Glow */
+        .lamp-glow {
+            position: fixed;
+            top: 10%;
+            right: 20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255, 200, 100, 0.25) 0%, transparent 70%);
+            filter: blur(100px);
+            pointer-events: none;
+            z-index: 0;
+            animation: lampPulse 4s ease-in-out 3s infinite;
+        }
+
+        @keyframes lampPulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 0.9; }
+        }
+
+        /* Opening Screen */
+        .opening {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 1;
+            transition: opacity 0.8s ease 4s;
+        }
+
+        .opening.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .opening-glow {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 180, 80, 0.3) 0%, transparent 70%);
+            filter: blur(60px);
+            animation: glowAppear 3s ease-in-out;
+        }
+
+        @keyframes glowAppear {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Full-Screen 3D Scene */
+        .desk-scene {
+            position: fixed;
+            width: 100vw;
+            height: 100vh;
+            perspective: 1500px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        /* Wooden Desk Surface (Full-screen Background) */
+        .desk {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(180deg, 
+                    #1f1815 0%, 
+                    #2a1f15 20%,
+                    #252015 40%,
+                    #1f1815 60%,
+                    #1a1410 80%,
+                    #0f0a06 100%);
+            z-index: 0;
+        }
+
+        /* Desk Wood Grain - Subtle and Realistic */
+        .desk::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                repeating-linear-gradient(
+                    90deg,
+                    transparent 0,
+                    transparent 1px,
+                    rgba(0, 0, 0, 0.03) 1px,
+                    rgba(0, 0, 0, 0.03) 3px
+                ),
+                repeating-linear-gradient(
+                    0deg,
+                    transparent 0,
+                    transparent 1px,
+                    rgba(255, 255, 255, 0.01) 1px,
+                    rgba(255, 255, 255, 0.01) 2px
+                );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Record Player - Centered, 3D Perspective */
+        .record-player {
+            position: relative;
+            width: 65%;
+            max-width: 700px;
+            height: auto;
+            aspect-ratio: 1 / 0.8;
+            z-index: 20;
+            animation: playerAppear 2s ease-out 3.5s both;
+            filter: drop-shadow(0 60px 100px rgba(0, 0, 0, 0.7));
+        }
+
+        @keyframes playerAppear {
+            from {
+                opacity: 0;
+                transform: translateY(50px) scale(0.7);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Record Player Base (Wooden Housing) */
+        .record-player::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 80%;
+            bottom: 0;
+            left: 0;
+            background: linear-gradient(
+                135deg, 
+                #5a3f2a 0%, 
+                #4a3428 25%,
+                #3d2817 50%, 
+                #2d1f10 75%,
+                #1f1510 100%
+            );
+            border-radius: 30px 30px 50px 50px;
+            box-shadow: 
+                0 60px 100px rgba(0, 0, 0, 0.8),
+                inset -5px -5px 20px rgba(0, 0, 0, 0.4),
+                inset 5px 5px 20px rgba(255, 255, 255, 0.08),
+                inset 0 -10px 30px rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+
+        /* Turntable Ring (Centered in 3D) */
+        .turntable {
+            position: absolute;
+            left: 50%;
+            top: 35%;
+            transform: translate(-50%, -50%);
+            width: 75%;
+            aspect-ratio: 1;
+            max-width: 500px;
+            border-radius: 50%;
+            background: radial-gradient(
+                circle at 30% 30%, 
+                #1a1a1a 0%, 
+                #0a0a0a 40%,
+                #000 100%
+            );
+            box-shadow: 
+                inset -10px -10px 30px rgba(0, 0, 0, 0.9),
+                inset 10px 10px 30px rgba(255, 255, 255, 0.12),
+                inset 0 0 80px rgba(0, 0, 0, 1),
+                0 30px 80px rgba(0, 0, 0, 0.9);
+            z-index: 12;
+        }
+
+        /* Vinyl Record - Perfectly Circular */
+        .vinyl {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 85%;
+            aspect-ratio: 1;
+            max-width: 420px;
+            border-radius: 50%;
+            background: radial-gradient(
+                circle at 28% 28%, 
+                #0f0f0f 0%, 
+                #000 30%,
+                #000 100%
+            );
+            box-shadow: 
+                inset -4px -4px 15px rgba(0, 0, 0, 0.8),
+                inset 4px 4px 15px rgba(255, 255, 255, 0.08),
+                inset 0 0 60px rgba(0, 0, 0, 0.95),
+                0 20px 60px rgba(0, 0, 0, 0.9);
+            animation: spinVinyl 12s linear infinite;
+            cursor: pointer;
+            z-index: 13;
+            transition: filter 0.3s ease;
+        }
+
+        .vinyl:hover {
+            filter: brightness(1.08);
+        }
+
+        .vinyl.paused {
+            animation-play-state: paused;
+        }
+
+        @keyframes spinVinyl {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* Vinyl Grooves - Ultra Realistic */
+        .vinyl::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: 
+                repeating-radial-gradient(
+                    circle at center,
+                    transparent 0,
+                    transparent 1px,
+                    rgba(255, 255, 255, 0.04) 1px,
+                    rgba(255, 255, 255, 0.04) 2px
+                ),
+                repeating-radial-gradient(
+                    circle at center,
+                    transparent 0,
+                    transparent 3px,
+                    rgba(100, 100, 100, 0.08) 3px,
+                    rgba(100, 100, 100, 0.08) 4px
+                );
+            pointer-events: none;
+        }
+
+        /* Center Label */
+        .label {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 28%;
+            aspect-ratio: 1;
+            max-width: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e8d7c3 0%, #d4c4b0 50%, #c8b8a4 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.6),
+                inset 0 1px 3px rgba(255, 255, 255, 0.4);
+            z-index: 14;
+            cursor: pointer;
+            font-size: 9px;
+            color: #5a4738;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+            padding: 10px;
+            transition: transform 0.2s ease;
+        }
+
+        .label:hover {
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+
+        /* Tonearm */
+        .tonearm-base {
+            position: absolute;
+            right: 40px;
+            top: 30px;
+            width: 30px;
+            height: 40px;
+            background: linear-gradient(90deg, #888, #aaa, #888);
+            border-radius: 3px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+            z-index: 14;
+        }
+
+        .tonearm {
+            position: absolute;
+            right: 40px;
+            top: 30px;
+            width: 180px;
+            height: 10px;
+            background: linear-gradient(90deg, #b0b0b0, #e0e0e0, #b0b0b0);
+            border-radius: 50px;
+            transform-origin: 0 50%;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            animation: armLower 2.5s ease-in-out 5.5s forwards;
+            z-index: 14;
+        }
+
+        @keyframes armLower {
+            from { transform: rotate(50deg); }
+            to { transform: rotate(-10deg); }
+        }
+
+        .tonearm.playing {
+            animation: armLower 2.5s ease-in-out 5.5s forwards;
+        }
+
+        .tonearm.paused {
+            animation: armRaise 1.5s ease-in-out forwards;
+        }
+
+        @keyframes armRaise {
+            from { transform: rotate(-10deg); }
+            to { transform: rotate(50deg); }
+        }
+
+        .needle {
+            position: absolute;
+            right: 5px;
+            top: -3px;
+            width: 1.5px;
+            height: 15px;
+            background: linear-gradient(90deg, #d4d4d4, #a0a0a0);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Quote Overlay */
+        .quote-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 500;
+            opacity: 0;
+            animation: quoteFlow 7s ease-in-out 0.8s forwards;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        @keyframes quoteFlow {
+            0% { opacity: 0; }
+            10% { opacity: 0.95; }
+            80% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+
+        .quote-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 44px;
+            color: #e8d7c3;
+            font-weight: 700;
+            line-height: 1.5;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+            max-width: 600px;
+        }
+
+        /* Polaroid Photos */
+        .polaroid {
+            position: absolute;
+            background: #f5f5f0;
+            padding: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 5;
+        }
+
+        .polaroid:hover {
+            transform: scale(1.05) rotate(2deg);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .polaroid-1 {
+            width: 100px;
+            height: 110px;
+            left: 50px;
+            top: 100px;
+            transform: rotate(-12deg);
+        }
+
+        .polaroid-2 {
+            width: 100px;
+            height: 110px;
+            right: 60px;
+            top: 150px;
+            transform: rotate(18deg);
+        }
+
+        .polaroid-3 {
+            width: 100px;
+            height: 110px;
+            left: 80px;
+            bottom: 80px;
+            transform: rotate(8deg);
+        }
+
+        .polaroid-img {
+            width: 100%;
+            height: 85%;
+            background: linear-gradient(135deg, #4a3728, #3d2817);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8b6f47;
+            font-size: 10px;
+            text-align: center;
+        }
+
+        .polaroid-info {
+            width: 100%;
+            height: 15%;
+            padding: 4px;
+            font-size: 7px;
+            color: #333;
+            text-align: center;
+        }
+
+        /* Cassette Tape */
+        .cassette {
+            position: absolute;
+            width: 120px;
+            height: 75px;
+            right: 100px;
+            bottom: 100px;
+            background: linear-gradient(135deg, #2a2820, #1a1810);
+            border: 2px solid #8b6f47;
+            border-radius: 5px;
+            padding: 8px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 5;
+        }
+
+        .cassette:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .cassette-reel {
+            width: 45px;
+            height: 45px;
+            border: 2px solid #c0c0c0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #e8e8e8, #a0a0a0);
+        }
+
+        /* Letter Envelope */
+        .envelope {
+            position: absolute;
+            width: 120px;
+            height: 75px;
+            left: 100px;
+            bottom: 100px;
+            background: linear-gradient(135deg, #f5e6d3, #e8d7c3);
+            border: 2px solid #8b6f47;
+            border-radius: 3px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 5;
+        }
+
+        .envelope:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .envelope-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .envelope-label {
+            font-size: 9px;
+            color: #5a4738;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        /* Leather Notebook */
+        .notebook {
+            position: absolute;
+            width: 110px;
+            height: 140px;
+            right: 140px;
+            bottom: 60px;
+            background: linear-gradient(135deg, #3d2817, #2a1810);
+            border: 1px solid #8b6f47;
+            border-radius: 3px;
+            padding: 8px;
+            box-shadow: 
+                0 5px 15px rgba(0, 0, 0, 0.5),
+                inset 0 0 10px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .notebook:hover {
+            transform: scale(1.05);
+            box-shadow: 
+                0 8px 20px rgba(0, 0, 0, 0.6),
+                inset 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .notebook-icon {
+            font-size: 28px;
+            margin-bottom: 4px;
+        }
+
+        .notebook-label {
+            font-size: 8px;
+            color: #c8b8a4;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #3d2817 0%, #2a1810 100%);
+            padding: 50px;
+            border-radius: 10px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: #e8d7c3;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.95);
+            border: 2px solid #8b6f47;
+            animation: slideIn 0.3s ease;
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #c8b8a4;
+            transition: color 0.3s ease;
+        }
+
+        .modal-close:hover {
+            color: #e8d7c3;
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            margin-bottom: 30px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 2px solid #8b6f47;
+            padding-bottom: 15px;
+        }
+
+        .modal-text {
+            line-height: 1.8;
+            margin: 20px 0;
+        }
+
+        .modal-placeholder {
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 3px solid #c8b8a4;
+            padding: 20px;
+            margin: 20px 0;
+            font-style: italic;
+            color: #c8b8a4;
+        }
+
+        /* Control Toggle (top right) */
+        .play-toggle {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            width: 70px;
+            height: 35px;
+            background: linear-gradient(135deg, #888, #aaa);
+            border-radius: 20px;
+            border: 2px solid #666;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding: 2px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+            z-index: 100;
+            opacity: 0;
+            animation: fadeIn 0.5s ease 6.5s forwards;
+            transition: all 0.3s ease;
+        }
+
+        .play-toggle:hover {
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .toggle-circle {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #e8e8e8, #c0c0c0);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            transition: margin 0.3s ease;
+        }
+
+        .toggle-circle.playing {
+            margin-left: auto;
+        }
+
+        /* Scrollbar */
+        .modal-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .modal-content::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-content::-webkit-scrollbar-thumb {
+            background: #8b6f47;
+            border-radius: 4px;
+        }
+
+        .modal-content::-webkit-scrollbar-thumb:hover {
+            background: #c8b8a4;
+        }
+
+        @media (max-width: 768px) {
+            .desk-scene {
+                width: 100%;
+                height: 100%;
+                max-width: 400px;
+                max-height: 600px;
+            }
+
+            .modal-content {
+                padding: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Opening -->
+    <div class="opening" id="opening">
+        <div class="opening-glow"></div>
+    </div>
+
+    <!-- Main Scene -->
+    <div class="scene">
+        <div class="lamp-glow"></div>
+
+        <!-- Desk Scene -->
+        <div class="desk-scene">
+            <div class="desk">
+                <!-- Record Player -->
+                <div class="record-player">
+                    <div class="turntable">
+                        <div class="vinyl" id="vinyl">
+                            <div class="label" id="label">Choudry's<br>House<br><span style="font-size: 8px;">Side A</span></div>
+                        </div>
+                    </div>
+                    <div class="tonearm-base"></div>
+                    <div class="tonearm" id="tonearm">
+                        <div class="needle"></div>
+                    </div>
+                </div>
+
+                <!-- Polaroid Photos -->
+                <div class="polaroid polaroid-1" data-modal="photosModal">
+                    <div class="polaroid-img">[PHOTO 1]</div>
+                    <div class="polaroid-info">2026</div>
+                </div>
+                <div class="polaroid polaroid-2" data-modal="photosModal">
+                    <div class="polaroid-img">[PHOTO 2]</div>
+                    <div class="polaroid-info">Memory</div>
+                </div>
+                <div class="polaroid polaroid-3" data-modal="photosModal">
+                    <div class="polaroid-img">[PHOTO 3]</div>
+                    <div class="polaroid-info">Moments</div>
+                </div>
+
+                <!-- Cassette Tape -->
+                <div class="cassette" id="cassetteBtn">
+                    <div class="cassette-reel"></div>
+                    <div class="cassette-reel"></div>
+                </div>
+
+                <!-- Letter Envelope -->
+                <div class="envelope" id="letterBtn">
+                    <div class="envelope-icon">💌</div>
+                    <div class="envelope-label">Letters</div>
+                </div>
+
+                <!-- Leather Notebook -->
+                <div class="notebook" id="notebookBtn">
+                    <div class="notebook-icon">📖</div>
+                    <div class="notebook-label">Memories</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quote Overlay -->
+    <div class="quote-overlay" id="quoteOverlay">
+        <div class="quote-text">
+            "Some songs understand you…<br>
+            but some people do too."
+        </div>
+    </div>
+
+    <!-- Play Toggle -->
+    <div class="play-toggle" id="playToggle">
+        <div class="toggle-circle" id="toggleCircle">🎵</div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="photosModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="document.getElementById('photosModal').classList.remove('active')">&times;</span>
+            <h2 class="modal-title">📸 Photo Memories</h2>
+            <div class="modal-placeholder">
+                [PHOTO MEMORY PLACEHOLDER — replace with your own photos]
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="voiceModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="document.getElementById('voiceModal').classList.remove('active')">&times;</span>
+            <h2 class="modal-title">🎙 Voice Notes</h2>
+            <audio style="width: 100%; margin: 20px 0;" controls>
+                <source src="" type="audio/mpeg">
+            </audio>
+            <div class="modal-placeholder">
+                [VOICE NOTE PLACEHOLDER — replace with your recording]<br><br>
+                [SUBTITLE PLACEHOLDER — replace with transcript]
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="lettersModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="document.getElementById('lettersModal').classList.remove('active')">&times;</span>
+            <h2 class="modal-title">💌 Letters</h2>
+            <div class="modal-text" style="font-family: 'Caveat', cursive; font-size: 18px; line-height: 28px;">
+                [LETTER PLACEHOLDER — replace with your message]
+            </div>
+            <div class="modal-placeholder">
+                Write from your heart.
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="memoriesModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="document.getElementById('memoriesModal').classList.remove('active')">&times;</span>
+            <h2 class="modal-title">🕰 Memories</h2>
+            <div class="modal-text" style="font-style: italic;">
+                [MEMORY STORY PLACEHOLDER — replace with your story]
+            </div>
+            <div class="modal-placeholder">
+                Stories become memories. Memories become treasures.
+            </div>
+        </div>
+    </div>
+
+    <!-- Background Music -->
+    <audio id="bgMusic" loop>
+        <source src="bgmusic.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // DOM Elements
+        const opening = document.getElementById('opening');
+        const vinyl = document.getElementById('vinyl');
+        const label = document.getElementById('label');
+        const tonearm = document.getElementById('tonearm');
+        const bgMusic = document.getElementById('bgMusic');
+        const playToggle = document.getElementById('playToggle');
+        const toggleCircle = document.getElementById('toggleCircle');
+
+        const modals = {
+            photos: document.getElementById('photosModal'),
+            voice: document.getElementById('voiceModal'),
+            letters: document.getElementById('lettersModal'),
+            memories: document.getElementById('memoriesModal')
+        };
+
+        let isPlaying = false;
+        let isSideB = false;
+
+        // Opening sequence
+        setTimeout(() => {
+            opening.classList.add('fade-out');
+        }, 4500);
+
+        // Polaroid clicks
+        document.querySelectorAll('.polaroid').forEach(pol => {
+            pol.addEventListener('click', () => {
+                modals.photos.classList.add('active');
+            });
+        });
+
+        // Cassette click
+        document.getElementById('cassetteBtn').addEventListener('click', () => {
+            modals.voice.classList.add('active');
+        });
+
+        // Letter click
+        document.getElementById('letterBtn').addEventListener('click', () => {
+            modals.letters.classList.add('active');
+        });
+
+        // Notebook click
+        document.getElementById('notebookBtn').addEventListener('click', () => {
+            modals.memories.classList.add('active');
+        });
+
+        // Vinyl click - flip to Side B
+        vinyl.addEventListener('click', () => {
+            if (!isSideB) {
+                isSideB = true;
+                label.innerHTML = 'Side B<br>Things I Never<br>Say Out Loud<br><span style="font-size: 8px;">Hidden</span>';
+                label.style.background = 'linear-gradient(135deg, #d4c4b0 0%, #c8b8a4 50%, #bcb299 100%)';
+            } else {
+                isSideB = false;
+                label.innerHTML = 'Choudry\'s<br>House<br><span style="font-size: 8px;">Side A</span>';
+                label.style.background = 'linear-gradient(135deg, #e8d7c3 0%, #d4c4b0 50%, #c8b8a4 100%)';
+            }
+        });
+
+        // Play/Pause Toggle
+        playToggle.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            
+            if (isPlaying) {
+                bgMusic.play().catch(e => {
+                    console.log('Audio autoplay prevented');
+                });
+                vinyl.classList.remove('paused');
+                tonearm.classList.remove('paused');
+                tonearm.classList.add('playing');
+                toggleCircle.classList.add('playing');
+            } else {
+                bgMusic.pause();
+                vinyl.classList.add('paused');
+                tonearm.classList.add('paused');
+                tonearm.classList.remove('playing');
+                toggleCircle.classList.remove('playing');
+            }
+        });
+
+        // Close modals on outside click
+        Object.values(modals).forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                Object.values(modals).forEach(m => m.classList.remove('active'));
+            }
+            if (e.key === ' ') {
+                e.preventDefault();
+                playToggle.click();
+            }
+        });
+    </script>
+</body>
+</html>
